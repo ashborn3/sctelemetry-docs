@@ -1,0 +1,36 @@
+---
+title: sctelemetry
+description: Reference and guides for Star Citizen's local game telemetry gRPC API.
+template: splash
+hero:
+  tagline: Reference and guides for Star Citizen's local telemetry API (sc.game.telemetry.v1). Unofficial; not affiliated with Cloud Imperium Games.
+  actions:
+    - text: Enable telemetry
+      link: guides/enable/
+      icon: right-arrow
+    - text: Schema reference
+      link: reference/schema/
+      icon: open-book
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+	<Card title="What it is" icon="information">
+		A gRPC service built into the game client. It streams ship, weapon and player
+		state about 17 times a second, on your own PC only.
+	</Card>
+	<Card title="What's here" icon="document">
+		How to enable and connect, what the data means (units, missing values), and a
+		reference generated from the schema of each game build.
+	</Card>
+	<Card title="Channels" icon="list-format">
+		LIVE and PTU have different schemas. The reference lists every build and the
+		changes between them.
+	</Card>
+	<Card title="Status" icon="warning">
+		Community findings, tested on LIVE 4.10. Anything not yet verified is marked.
+		The schema changes between builds.
+	</Card>
+</CardGrid>

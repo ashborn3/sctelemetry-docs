@@ -1,0 +1,4 @@
+[
+  { "branch": "main", "channel": "LIVE" },
+  { "branch": "ptu", "channel": "PTU" }
+]
