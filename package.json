@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "design": "node scripts/gen-design.mjs",
     "gen": "node scripts/gen-reference.mjs",
     "dev": "astro dev",
     "start": "astro dev",
@@ -12,6 +13,9 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/saira": "^5.3.0",
+    "@fontsource/share-tech-mono": "^5.3.0",
     "astro": "^7.3.6",
     "sharp": "^0.35.3"
   }

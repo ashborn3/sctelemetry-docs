@@ -1,0 +1,51 @@
+[
+  {
+    "label": "Overview",
+    "slug": "reference/schema"
+  },
+  {
+    "label": "PTU · 5.0.202.46035",
+    "collapsed": false,
+    "items": [
+      {
+        "label": "Overview (sc-alpha-5.0.0)",
+        "slug": "reference/schema/5-0-202-46035"
+      },
+      {
+        "label": "Messages",
+        "slug": "reference/schema/5-0-202-46035/messages"
+      },
+      {
+        "label": "Enums",
+        "slug": "reference/schema/5-0-202-46035/enums"
+      }
+    ]
+  },
+  {
+    "label": "LIVE · 4.10.201.48085",
+    "collapsed": false,
+    "items": [
+      {
+        "label": "Overview (sc-alpha-4.10.0)",
+        "slug": "reference/schema/4-10-201-48085"
+      },
+      {
+        "label": "Messages",
+        "slug": "reference/schema/4-10-201-48085/messages"
+      },
+      {
+        "label": "Enums",
+        "slug": "reference/schema/4-10-201-48085/enums"
+      }
+    ]
+  },
+  {
+    "label": "Changes between builds",
+    "items": [
+      {
+        "label": "sc-alpha-4.10.0 → sc-alpha-5.0.0",
+        "slug": "reference/schema/changes-4-10-201-48085-to-5-0-202-46035"
+      }
+    ]
+  }
+]

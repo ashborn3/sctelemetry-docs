@@ -1,0 +1,9 @@
+---
+// Starlight component override: SkipLink is the first thing in <body>, so we
+// render the default skip link plus the site-wide sky behind everything.
+import Default from '@astrojs/starlight/components/SkipLink.astro';
+import Sky from './Sky.astro';
+---
+
+<Default />
+<Sky />

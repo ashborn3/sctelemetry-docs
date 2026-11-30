@@ -234,4 +234,30 @@ if (order.length > 1) {
 	for (let i = order.length - 1; i > 0; i--) s += `- [${order[i - 1]} → ${order[i]}](changes-${slugDir(order[i - 1])}-to-${slugDir(order[i])}/)\n`;
 }
 write('index.md', s);
+// Sidebar with readable labels (directory slugs like 5-0-202-46035 are not).
+// Uses Starlight `slug` items so the site `base` path is applied.
+const base = 'reference/schema';
+const sidebar = [
+	{ label: 'Overview', slug: base },
+	...[...order].reverse().map((b) => ({
+		label: `${channelsOf(b).join(' / ') || 'Older'} · ${b}`,
+		collapsed: channelsOf(b).length === 0,
+		items: [
+			{ label: `Overview (${builds.get(b).meta.branch ?? b})`, slug: `${base}/${slugDir(b)}` },
+			{ label: 'Messages', slug: `${base}/${slugDir(b)}/messages` },
+			{ label: 'Enums', slug: `${base}/${slugDir(b)}/enums` },
+		],
+	})),
+	...(order.length > 1
+		? [{
+				label: 'Changes between builds',
+				items: order.slice(1).map((b, i) => ({
+					label: `${builds.get(order[i]).meta.branch ?? order[i]} → ${builds.get(b).meta.branch ?? b}`,
+					slug: `${base}/changes-${slugDir(order[i])}-to-${slugDir(b)}`,
+				})).reverse(),
+			}]
+		: []),
+];
+mkdirSync(join(root, 'src', 'generated'), { recursive: true });
+writeFileSync(join(root, 'src', 'generated', 'reference-sidebar.json'), JSON.stringify(sidebar, null, 2) + '\n');
 console.log(`wrote ${order.length} builds (${order.join(', ')}) to ${outDir}`);

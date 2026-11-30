@@ -1,0 +1,45 @@
+---
+// Shows the design seed and what was derived from it (src/design/tokens.json).
+import t from '../design/tokens.json';
+const sw = [
+	['accent', 'var(--sl-color-accent)', t.hex.accent],
+	['accent 2', 'var(--sc-accent-2)', t.hex.accent2],
+	['accent 3', 'var(--sc-accent-3)', t.hex.accent3],
+	['void', 'var(--sc-void)', t.hex.black],
+];
+---
+
+<details class="seed sc-bracket not-content">
+	<summary>
+		<span class="dots">{sw.map(([, v]) => <i style={`background:${v}`} />)}</span>
+		Design generated from a 256-char random seed
+	</summary>
+	<div class="body">
+		<p class="s"><code>{t.seed}</code></p>
+		<dl>
+			<dt>palette</dt><dd>{t.palette.harmony}, hues {Math.round(t.palette.hue1)}° / {Math.round(t.palette.hue2)}° / {Math.round(t.palette.hue3)}°</dd>
+			<dt>colours</dt><dd>{sw.map(([n, v, hex]) => <span class="chip"><i style={`background:${v}`} />{n} <code>{hex}</code></span>)}</dd>
+			<dt>type</dt><dd><span style="font-family:var(--sc-font-display);font-weight:var(--sc-heading-weight);text-transform:uppercase">{t.fonts.display}</span> · {t.fonts.body} · <span style="font-family:var(--sl-font-mono)">{t.fonts.mono}</span></dd>
+			<dt>shape</dt><dd>{t.shape.radius}px corners, {t.shape.corner}px brackets</dd>
+			<dt>motion</dt><dd>{t.motion.durationMs}ms, {t.motion.staggerMs}ms stagger, star drift {t.motion.driftSeconds}s, a shooting star every {t.motion.shootingStarEvery}s</dd>
+			<dt>sky</dt><dd>{t.stars.counts.join(' + ')} stars, {t.stars.nebulae} nebulae{t.stars.grid ? ', HUD grid' : ''}</dd>
+			<dt>contrast</dt><dd>text {t.contrast.darkText}:1 dark / {t.contrast.lightText}:1 light (enforced ≥ 4.5)</dd>
+		</dl>
+		<p class="note">Each area (palette, fonts, shape, motion, stars, nebula) is seeded with sha256(seed:area). Regenerate with <code>npm run design</code>.</p>
+	</div>
+</details>
+
+<style>
+	.seed { margin-top: 3rem; padding: 0.8rem 1rem; border: 1px solid var(--sl-color-hairline-light); background: color-mix(in oklch, var(--sl-color-black) 60%, transparent); font-size: var(--sl-text-sm); }
+	summary { cursor: pointer; display: flex; align-items: center; gap: 0.75rem; color: var(--sl-color-gray-2); }
+	.dots { display: inline-flex; }
+	.dots i, .chip i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--sl-color-gray-5); }
+	.dots i + i { margin-inline-start: -4px; }
+	.body { margin-top: 0.75rem; }
+	.s code { word-break: break-all; font-size: 0.72rem; color: var(--sl-color-accent-high); background: none; }
+	dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.75rem 0; }
+	dt { font-family: var(--sl-font-mono); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.1em; color: var(--sl-color-gray-3); padding-top: 0.15em; }
+	dd { margin: 0; color: var(--sl-color-gray-1); }
+	.chip { display: inline-flex; align-items: center; gap: 0.35em; margin-inline-end: 0.9rem; white-space: nowrap; }
+	.note { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+</style>

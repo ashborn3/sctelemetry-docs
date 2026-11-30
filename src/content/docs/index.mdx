@@ -3,7 +3,7 @@ title: sctelemetry
 description: Reference and guides for Star Citizen's local game telemetry gRPC API.
 template: splash
 hero:
-  tagline: Reference and guides for Star Citizen's local telemetry API (sc.game.telemetry.v1). Unofficial; not affiliated with Cloud Imperium Games.
+  tagline: Read your ship, your pilot and the world around them, live, from Star Citizen's local telemetry stream. Unofficial; not affiliated with Cloud Imperium Games.
   actions:
     - text: Enable telemetry
       link: guides/enable/
@@ -15,6 +15,10 @@ hero:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import HudDemo from '../../components/HudDemo.astro';
+import SeedBadge from '../../components/SeedBadge.astro';
+
+<HudDemo />
 
 <CardGrid>
 	<Card title="What it is" icon="information">
@@ -22,8 +26,9 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 		state about 17 times a second, on your own PC only.
 	</Card>
 	<Card title="What's here" icon="document">
-		How to enable and connect, what the data means (units, missing values), and a
-		reference generated from the schema of each game build.
+		How to [enable](guides/enable/) and [connect](guides/connecting/), [what the data
+		means](guides/data-notes/) (units, missing values), and a [reference](reference/schema/)
+		generated from the schema of each game build.
 	</Card>
 	<Card title="Channels" icon="list-format">
 		LIVE and PTU have different schemas. The reference lists every build and the
@@ -34,3 +39,5 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 		The schema changes between builds.
 	</Card>
 </CardGrid>
+
+<SeedBadge />

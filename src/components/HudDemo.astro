@@ -1,0 +1,254 @@
+---
+// Animated cockpit fed by SIMULATED frames shaped like LIVE 4.10
+// TelemetryStreamResponse (real field paths, protojson names, proto3 zero
+// omission), at the real ~16.6 frames/s. Not game data.
+const annunciators = ['pwr', 'wpn', 'thr', 'shld', 'cool', 'qdrv', 'radr', 'prox', 'hit', 'misl'];
+const R = 52;
+const ARC = 0.75; // 270° gauges
+const C = 2 * Math.PI * R;
+---
+
+<section class="hud sc-bracket not-content" aria-label="Simulated telemetry cockpit">
+	<header class="hud-top">
+		<span class="hud-live"><i></i> TelemetryStream</span>
+		<span class="hud-meta"><b data-k="frame">0</b> frames · <b data-k="hz">16.6</b> Hz</span>
+		<span class="hud-sim">simulated</span>
+	</header>
+
+	<div class="tape" aria-hidden="true"><div class="tape-strip" data-k="tape"></div><span class="tape-mark"></span></div>
+	<div class="tape-read"><span>heading</span> <b data-k="heading">000</b>°</div>
+
+	<div class="hud-grid">
+		<figure class="gauge g-speed">
+			<svg viewBox="0 0 128 128" role="img" aria-label="speed gauge">
+				<circle class="track" cx="64" cy="64" r={R} stroke-dasharray={`${C * ARC} ${C}`} transform="rotate(135 64 64)"></circle>
+				<circle class="val" data-arc="speed" cx="64" cy="64" r={R} stroke-dasharray={`0 ${C}`} transform="rotate(135 64 64)"></circle>
+			</svg>
+			<figcaption><b data-k="speed">0</b><small>m/s</small><code>flight.instruments.speed</code></figcaption>
+		</figure>
+
+		<div class="bars">
+			<div class="bar">
+				<label>H₂ fuel <span><b data-k="fuel">100</b>%</span></label>
+				<div class="bar-track"><div class="bar-fill fuel" data-bar="fuel"></div></div>
+				<code>instruments.hydrogen_fuel · 0–1</code>
+			</div>
+			<div class="bar">
+				<label>health <b data-k="health">100</b></label>
+				<div class="bar-track"><div class="bar-fill health" data-bar="health"></div></div>
+				<code>actor.vitals.health · 0–100</code>
+			</div>
+			<div class="env">
+				<div><span>ext temp</span><b data-k="temp">-273.15</b> °C</div>
+				<div><span>atmo</span><b data-k="atmo">0.000</b> kg/m³</div>
+			</div>
+		</div>
+
+		<figure class="gauge g-g">
+			<svg viewBox="0 0 128 128" role="img" aria-label="g-meter gauge">
+				<circle class="track" cx="64" cy="64" r={R} stroke-dasharray={`${C * ARC} ${C}`} transform="rotate(135 64 64)"></circle>
+				<circle class="val" data-arc="g" cx="64" cy="64" r={R} stroke-dasharray={`0 ${C}`} transform="rotate(135 64 64)"></circle>
+			</svg>
+			<figcaption><b data-k="g">1.0</b><small>G</small><code>instruments.g_meter</code></figcaption>
+		</figure>
+	</div>
+
+	<ul class="ann" aria-label="annunciators">
+		{annunciators.map((a) => <li data-ann={a} data-state="NOMINAL">{a}</li>)}
+	</ul>
+
+	<details class="raw">
+		<summary>raw frame <span>(protojson, zero values omitted, as proto3 sends them)</span></summary>
+		<pre data-k="raw"></pre>
+	</details>
+</section>
+
+<script define:vars={{ C, ARC, annunciators }}>
+	const root = document.currentScript?.previousElementSibling ?? document.querySelector('.hud');
+	const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+	const arc = (k) => root.querySelector(`[data-arc="${k}"]`);
+	const bar = (k) => root.querySelector(`[data-bar="${k}"]`);
+	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	// tape ticks
+	const tape = $('tape');
+	let html = '';
+	for (let d = -360; d <= 720; d += 15) {
+		const deg = ((d % 360) + 360) % 360;
+		const label = deg % 90 === 0 ? ['N', 'E', 'S', 'W'][deg / 90] : deg % 45 === 0 ? String(deg).padStart(3, '0') : '';
+		html += `<span style="left:${(d + 360) * 4}px" class="${label ? 'maj' : ''}" data-l="${label}"></span>`;
+	}
+	tape.innerHTML = html;
+
+	const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
+	const noise = (t, f) => Math.sin(t * f) * 0.6 + Math.sin(t * f * 2.3 + 1.7) * 0.4;
+	const LOOP = 32;
+
+	function sim(t) {
+		const p = t % LOOP;
+		let speed = 205, g = 1.0, health = 100;
+		const st = Object.fromEntries(annunciators.map((a) => [a, 'NOMINAL']));
+		if (p < 8) speed = 205 + noise(t, 0.7) * 6;
+		else if (p < 12) { speed = lerp(205, 1185, (p - 8) / 3); g = 3.4 + noise(t, 5) * 0.4; st.thr = 'MINOR_ON'; }
+		else if (p < 17) { speed = lerp(1185, 290, (p - 12) / 4); g = 2.2 + noise(t, 4) * 0.3; }
+		else if (p < 23) {
+			speed = 290 + noise(t, 1.3) * 25; g = 1.6 + Math.abs(noise(t, 3)) * 1.6;
+			st.wpn = 'MINOR_ON'; st.radr = 'MINOR_ON';
+			st.shld = p < 20 ? 'MINOR_FLASHING' : 'MAJOR_ON';
+			st.hit = Math.floor(p * 3) % 4 === 0 ? 'MAJOR_FLASHING' : 'NOMINAL';
+			health = lerp(100, 78, (p - 17) / 6);
+		} else if (p < 24.5) {
+			speed = lerp(290, 60, (p - 23) / 1.5); g = p < 23.6 ? 14.8 : 3; health = 64;
+			st.prox = 'MAJOR_FLASHING'; st.shld = 'MAJOR_FLASHING'; st.hit = 'MAJOR_ON'; st.pwr = 'MINOR_ON';
+		} else { speed = lerp(60, 205, (p - 24.5) / 6); g = 1.1; health = lerp(64, 100, (p - 24.5) / 7.5); st.shld = p < 28 ? 'MINOR_ON' : 'NOMINAL'; }
+		return {
+			speed: Math.max(0, speed),
+			fuel: Math.max(0, 1 - p * 0.0024 - (p > 8 && p < 12 ? (p - 8) * 0.004 : p >= 12 ? 0.016 : 0)),
+			g: Math.max(0, g),
+			gmax: 17.74,
+			heading: (271 + t * 4 + noise(t, 0.2) * 12 + 360) % 360,
+			health,
+			st,
+		};
+	}
+
+	const r = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
+	function frame(s) {
+		// proto3/protojson: zero values and default enum values are omitted.
+		const ann = Object.fromEntries(Object.entries(s.st).map(([k, v]) => [k, 'ANNUNCIATOR_STATE_' + v]));
+		return {
+			vehicle: { state: {
+				name: 'DEMO_Skiff_40211', className: 'DEMO_Skiff', type: 'VEHICLE_TYPE_SPACESHIP',
+				annunciators: ann,
+				flight: { instruments: {
+					speed: r(s.speed, 3), hydrogenFuel: r(s.fuel, 4),
+					gMeter: { current: r(s.g, 3), max: s.gmax },
+					altitude: 3.4028235e38, heading: r(s.heading, 3),
+				} },
+			} },
+			actor: { vitals: { health: { current: r(s.health, 2), max: 100 } }, environment: { externalTemperature: -273.15 } },
+		};
+	}
+
+	let n = 0, last = 0, start = performance.now(), visible = true;
+	const PERIOD = reduce ? 1000 : 60;
+	new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(root);
+
+	function draw(now) {
+		requestAnimationFrame(draw);
+		if (!visible || document.hidden || now - last < PERIOD) return;
+		last = now;
+		n++;
+		const s = sim((now - start) / 1000);
+		$('frame').textContent = n.toLocaleString();
+		$('speed').textContent = Math.round(s.speed);
+		$('g').textContent = s.g.toFixed(1);
+		$('heading').textContent = String(Math.round(s.heading) % 360).padStart(3, '0');
+		$('fuel').textContent = (s.fuel * 100).toFixed(1);
+		$('health').textContent = Math.round(s.health);
+		arc('speed').setAttribute('stroke-dasharray', `${C * ARC * Math.min(1, s.speed / 1250)} ${C}`);
+		arc('g').setAttribute('stroke-dasharray', `${C * ARC * Math.min(1, s.g / 15)} ${C}`);
+		arc('g').classList.toggle('hot', s.g > 9);
+		bar('fuel').style.width = `${s.fuel * 100}%`;
+		bar('health').style.width = `${s.health}%`;
+		tape.style.transform = `translateX(${-(s.heading + 360) * 4}px)`;
+		for (const [k, v] of Object.entries(s.st)) root.querySelector(`[data-ann="${k}"]`).dataset.state = v;
+		const raw = root.querySelector('.raw');
+		if (raw.open) $('raw').textContent = JSON.stringify(frame(s), null, 2);
+	}
+	requestAnimationFrame(draw);
+</script>
+
+<style>
+	.hud {
+		--pad: clamp(0.9rem, 2.5vw, 1.6rem);
+		margin-block: 2.5rem 3rem;
+		padding: var(--pad);
+		border: 1px solid var(--sl-color-hairline-light);
+		background:
+			radial-gradient(120% 80% at 50% 0%, color-mix(in oklch, var(--sl-color-accent-low) 55%, transparent), transparent 60%),
+			color-mix(in oklch, var(--sl-color-black) 70%, transparent);
+		backdrop-filter: blur(10px);
+		box-shadow: 0 30px 80px -30px color-mix(in oklch, var(--sl-color-accent) calc(var(--sc-glow) * 80%), transparent), inset 0 0 0 1px color-mix(in oklch, var(--sl-color-white) 4%, transparent);
+		font-family: var(--sl-font-mono);
+		color: var(--sl-color-gray-2);
+		overflow: hidden;
+		min-width: 0;
+		max-width: 100%;
+		animation: sc-rise var(--sc-dur) var(--sc-ease) both;
+		animation-delay: calc(var(--sc-stagger) * 6);
+	}
+	.hud::selection, .hud *::selection { background: var(--sl-color-accent-low); }
+	code { background: none; padding: 0; font-size: 0.68rem; color: var(--sl-color-gray-3); border: 0; }
+
+	.hud-top { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: var(--sl-text-xs); text-transform: uppercase; letter-spacing: 0.12em; }
+	.hud-live { color: var(--sc-accent-2); display: inline-flex; align-items: center; gap: 0.5em; }
+	.hud-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-accent-2); box-shadow: 0 0 10px var(--sc-accent-2); animation: pulse 1.2s ease-in-out infinite; }
+	.hud-meta { margin-inline-start: auto; color: var(--sl-color-gray-3); }
+	.hud-meta b { color: var(--sl-color-white); font-weight: 400; font-variant-numeric: tabular-nums; }
+	.hud-sim { color: var(--sc-warn); border: 1px solid currentColor; padding: 0.1em 0.5em; border-radius: var(--sc-radius); }
+
+	.tape { position: relative; height: 34px; margin-top: 1.1rem; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); border-bottom: 1px solid var(--sl-color-hairline-light); }
+	.tape-strip { position: absolute; left: 50%; top: 0; height: 100%; will-change: transform; }
+	.tape-strip :global(span) { position: absolute; bottom: 0; width: 1px; height: 8px; background: var(--sl-color-gray-4); }
+	.tape-strip :global(span.maj) { height: 13px; background: var(--sl-color-accent); }
+	.tape-strip :global(span.maj)::after { content: attr(data-l); position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; line-height: 1; color: var(--sl-color-accent-high); }
+	.tape-mark { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; border: 7px solid transparent; border-bottom-color: var(--sc-accent-2); transform: translateX(-50%); }
+	.tape-read { text-align: center; font-size: var(--sl-text-sm); margin-top: 0.35rem; color: var(--sl-color-gray-3); }
+	.tape-read b { color: var(--sc-accent-2); font-size: var(--sl-text-lg); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+	.hud-grid > * { min-width: 0; }
+	.hud-grid { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: clamp(0.75rem, 3vw, 2rem); align-items: center; margin-top: 0.75rem; }
+	@media (max-width: 40rem) { .hud-grid { grid-template-columns: 1fr 1fr; } .bars { grid-column: 1 / -1; order: 3; } }
+
+	.gauge { margin: 0; position: relative; }
+	.gauge svg { width: 100%; max-width: 210px; display: block; margin-inline: auto; }
+	.gauge circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+	.gauge .track { stroke: color-mix(in oklch, var(--sl-color-gray-5) 80%, transparent); }
+	.gauge .val { stroke: var(--sl-color-accent); filter: drop-shadow(0 0 6px var(--sl-color-accent)); transition: stroke-dasharray 60ms linear, stroke 200ms; }
+	.g-g .val { stroke: var(--sc-accent-3); filter: drop-shadow(0 0 6px var(--sc-accent-3)); }
+	.g-g .val.hot { stroke: var(--sc-danger); filter: drop-shadow(0 0 10px var(--sc-danger)); }
+	.gauge figcaption { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: 0.5rem; }
+	.gauge figcaption b { font-family: var(--sc-font-display); font-weight: var(--sc-heading-weight); font-size: clamp(1.5rem, 5vw, 2.3rem); color: var(--sl-color-white); line-height: 1; font-variant-numeric: tabular-nums; }
+	.gauge figcaption small { color: var(--sl-color-gray-3); text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.7rem; }
+	.gauge figcaption code { position: absolute; bottom: 4%; }
+
+	.bars { display: grid; gap: 1rem; }
+	.bar label { display: flex; justify-content: space-between; font-size: var(--sl-text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sl-color-gray-3); }
+	.bar label b { color: var(--sl-color-white); font-weight: 400; font-variant-numeric: tabular-nums; }
+	.bar-track { height: 8px; background: color-mix(in oklch, var(--sl-color-gray-5) 70%, transparent); border-radius: var(--sc-radius); overflow: hidden; margin-block: 0.3rem 0.15rem; }
+	.bar-fill { height: 100%; transition: width 60ms linear; }
+	.bar-fill.fuel { background: linear-gradient(90deg, color-mix(in oklch, var(--sc-accent-2) 50%, transparent), var(--sc-accent-2)); box-shadow: 0 0 12px var(--sc-accent-2); }
+	.bar-fill.health { background: linear-gradient(90deg, color-mix(in oklch, var(--sl-color-accent) 50%, transparent), var(--sl-color-accent)); box-shadow: 0 0 12px var(--sl-color-accent); }
+	.env { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: var(--sl-text-xs); }
+	.env div { border: 1px solid var(--sl-color-hairline); padding: 0.4rem 0.55rem; border-radius: var(--sc-radius); }
+	.env span { display: block; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sl-color-gray-3); font-size: 0.65rem; }
+	.env b { color: var(--sc-accent-3); font-weight: 400; font-size: var(--sl-text-sm); }
+
+	.ann { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.35rem; }
+	@media (max-width: 40rem) { .ann { grid-template-columns: repeat(5, minmax(0, 1fr)); } .ann li { font-size: 0.62rem; letter-spacing: 0.04em; } .raw summary span { display: block; } }
+	.ann li {
+		margin: 0;
+		text-align: center;
+		text-transform: uppercase;
+		font-size: 0.7rem;
+		letter-spacing: 0.08em;
+		padding: 0.4rem 0;
+		border-radius: var(--sc-radius);
+		border: 1px solid var(--sl-color-hairline-light);
+		color: color-mix(in oklch, var(--sc-accent-2) 75%, var(--sl-color-gray-3));
+		transition: background 150ms, color 150ms, box-shadow 150ms;
+	}
+	.ann li[data-state^='MINOR'] { color: var(--sl-color-black); background: var(--sc-warn); box-shadow: 0 0 14px var(--sc-warn); border-color: transparent; }
+	.ann li[data-state^='MAJOR'] { color: var(--sl-color-white); background: var(--sc-danger); box-shadow: 0 0 18px var(--sc-danger); border-color: transparent; }
+	.ann li[data-state$='FLASHING'] { animation: blink 0.5s steps(2, jump-none) infinite; }
+
+	.raw { margin-top: 1rem; font-size: var(--sl-text-xs); }
+	.raw summary { cursor: pointer; color: var(--sl-color-accent-high); text-transform: uppercase; letter-spacing: 0.1em; }
+	.raw summary span { text-transform: none; letter-spacing: 0; color: var(--sl-color-gray-3); }
+	.raw pre { margin-top: 0.5rem; max-height: 18rem; overflow: auto; padding: 0.75rem; background: color-mix(in oklch, var(--sl-color-black) 85%, transparent); border: 1px solid var(--sl-color-hairline); border-radius: var(--sc-radius); color: var(--sl-color-gray-2); }
+
+	@keyframes pulse { 50% { opacity: 0.35; } }
+	@keyframes blink { 50% { opacity: 0.25; } }
+	@media (prefers-reduced-motion: reduce) { .ann li, .hud-live i { animation: none !important; } }
+</style>
